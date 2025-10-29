@@ -193,7 +193,7 @@ type DKIMHeader struct {
 
 	// RawForsign represents the raw part (without canonicalization) of the header
 	// used for computint sig in verify process
-	rawForSign string
+	RawForSign string
 }
 
 // NewDkimHeaderBySigOptions return a new DkimHeader initioalized with sigOptions value
@@ -300,10 +300,10 @@ func parseDkHeader(header string) (dkh *DKIMHeader, err error) {
 	if t == -1 {
 		return nil, ErrDkimHeaderBTagNotFound
 	}
-	dkh.rawForSign = header[0 : t+2]
+	dkh.RawForSign = header[0 : t+2]
 	p := strings.IndexByte(header[t:], ';')
 	if p != -1 {
-		dkh.rawForSign = dkh.rawForSign + header[t+p:]
+		dkh.RawForSign = dkh.RawForSign + header[t+p:]
 	}
 
 	// Mandatory
