@@ -202,6 +202,38 @@ func Sign(email *[]byte, options SigOptions) error {
 	return nil
 }
 
+// ComputeHeaderBodyHash returns the SHA-256(toSign) used for DKIM verification,
+// where toSign = canonicalized(signed headers) + canonicalized(DKIM-Signature up to b=).
+func ComputeHeaderBodyHash(email *[]byte) ([]byte, error) {
+	// 1) Parse the DKIM header we’ll verify against
+	dkimHeader, err := GetHeader(email)
+	if err != nil {
+		return nil, err
+	}
+
+	// 2) Canonicalize headers & body per c= and h= (we only need headers here)
+	headers, _, err := canonicalize(email, dkimHeader.MessageCanonicalization, dkimHeader.Headers)
+	if err != nil {
+		return nil, err
+	}
+
+	headCanon := strings.Split(dkimHeader.MessageCanonicalization, "/")[0]
+
+	dkimHeaderCano, err := canonicalizeHeader(dkimHeader.RawForSign, headCanon)
+	if err != nil {
+		return nil, err
+	}
+	headers = append(headers, []byte(dkimHeaderCano)...)
+
+	// 4) Build toSign and hash with SHA-256
+	headers = bytes.TrimRight(headers, " \r\n")
+
+	h1 := sha256.New()
+	h1.Write(headers)
+
+	return h1.Sum(nil), nil
+}
+
 // Verify verifies an email an return
 // state: SUCCESS or PERMFAIL or TEMPFAIL, TESTINGSUCCESS, TESTINGPERMFAIL
 // TESTINGTEMPFAIL or NOTSIGNED
